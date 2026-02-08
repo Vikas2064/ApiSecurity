@@ -5,6 +5,7 @@ import com.security.api.demo.security.DatabaseAuthenticationProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -22,6 +23,7 @@ public class SecurityConfig {
         this.authProvider = authProvider;
     }
 
+
     @Bean
     public AuthenticationManager authenticationManager(
             AuthenticationConfiguration config) throws Exception {
@@ -31,25 +33,29 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(
             HttpSecurity http,
-            AuthenticationManager authManager) throws Exception {
+            AuthenticationConfiguration config,
+            AuthenticationProvider authProvider) throws Exception {
 
-        CustomLoginFilter loginFilter =
-                new CustomLoginFilter(authManager);
+        AuthenticationManager authenticationManager =
+                config.getAuthenticationManager();
+
+        CustomLoginFilter customLoginFilter =
+                new CustomLoginFilter(authenticationManager);
+
+        customLoginFilter.setFilterProcessesUrl("/login");
 
         http
                 .csrf(AbstractHttpConfigurer::disable)
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .formLogin(AbstractHttpConfigurer::disable)
                 .authenticationProvider(authProvider)
-                .addFilterAt(loginFilter,
-                        UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(customLoginFilter, UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/api/users/register")
-                        .permitAll()
-                        .requestMatchers("/api/admin")
-                        .hasRole("ADMIN")
-                        .anyRequest()
-                        .authenticated()
+                        .requestMatchers("/login", "/api/users/register").permitAll()
+                        .anyRequest().authenticated()
                 );
 
         return http.build();
     }
+
 }
