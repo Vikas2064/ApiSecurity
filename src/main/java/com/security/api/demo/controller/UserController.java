@@ -27,9 +27,9 @@ public class UserController {
         return ResponseEntity.ok("User registered successfully");
     }
 
-//    @PostMapping("/login")
-//    public String login() {
-//        return "Login endpoint";
-//    }
+    @PostMapping("/login")
+    public String login() {
+        return "Login endpoint";
+    }
 }
 

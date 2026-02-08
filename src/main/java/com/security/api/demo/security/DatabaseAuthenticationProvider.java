@@ -26,11 +26,19 @@ public class DatabaseAuthenticationProvider
     @Override
     public Authentication authenticate(Authentication authentication) {
 
+        System.out.println("AUTH TOKEN TYPE = " + authentication.getClass());
+        System.out.println("PRINCIPAL = " + authentication.getPrincipal());
+        System.out.println("CREDENTIALS = " + authentication.getCredentials());
         String username = authentication.getName();
-        String rawPassword = authentication.getCredentials().toString();
+        Object credentials = authentication.getCredentials();
 
-        UserDetails user =
-                userDetailsService.loadUserByUsername(username);
+        if (credentials == null) {
+            throw new BadCredentialsException("Missing credentials");
+        }
+
+        String rawPassword = credentials.toString();
+
+        UserDetails user = userDetailsService.loadUserByUsername(username);
 
         if (!passwordEncoder.matches(rawPassword, user.getPassword())) {
             throw new BadCredentialsException("Invalid password");
@@ -38,10 +46,11 @@ public class DatabaseAuthenticationProvider
 
         return new UsernamePasswordAuthenticationToken(
                 user,
-                null,
+                null, // credentials erased
                 user.getAuthorities()
         );
     }
+
 
     @Override
     public boolean supports(Class<?> authType) {
