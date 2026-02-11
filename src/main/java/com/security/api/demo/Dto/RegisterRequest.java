@@ -1,20 +1,23 @@
-package com.security.api.demo.dto;
+package com.security.api.demo.Dto;
 
-public class LoginRequest {
-    private String username;
-    private String password;
+public class RegisterRequest {
+    String username;
+    String password;
 
     public String getUsername() {
         return username;
     }
-    public void setUsername(String username) {
-        this.username = username;
-    }
+
     public String getPassword() {
         return password;
     }
+
+    public void setUsername(String username) {
+        this.username = username;
+    }
+
     public void setPassword(String password) {
         this.password = password;
     }
-}
 
+}
