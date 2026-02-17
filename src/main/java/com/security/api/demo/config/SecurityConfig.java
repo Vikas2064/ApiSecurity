@@ -1,55 +1,55 @@
 package com.security.api.demo.config;
 
-import com.security.api.demo.security.CustomLoginFilter;
-import com.security.api.demo.security.DatabaseAuthenticationProvider;
+
+import com.security.api.demo.filter.JwtRequestFilter;
+import com.security.api.demo.service.CustomUserDetailsService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 
 @Configuration
 @EnableWebSecurity
+@Slf4j
 public class SecurityConfig {
 
-    private final DatabaseAuthenticationProvider authProvider;
+    private final JwtRequestFilter jwtRequestFilter;
+    private final CustomUserDetailsService customUserDetailsService;
 
-    public SecurityConfig(DatabaseAuthenticationProvider authProvider) {
-        this.authProvider = authProvider;
+    public SecurityConfig(JwtRequestFilter jwtRequestFilter, CustomUserDetailsService customUserDetailsService) {
+        this.jwtRequestFilter = jwtRequestFilter;
+        this.customUserDetailsService = customUserDetailsService;
     }
 
     @Bean
-    public AuthenticationManager authenticationManager(
-            AuthenticationConfiguration config) throws Exception {
-        return config.getAuthenticationManager();
-    }
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        log.info("securityFilterChain(-)");
 
-    @Bean
-    public SecurityFilterChain filterChain(
-            HttpSecurity http,
-            AuthenticationManager authManager) throws Exception {
-
-        CustomLoginFilter loginFilter =
-                new CustomLoginFilter(authManager);
-
-        http
-                .csrf(AbstractHttpConfigurer::disable)
-                .authenticationProvider(authProvider)
-                .addFilterAt(loginFilter,
-                        UsernamePasswordAuthenticationFilter.class)
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/api/users/register")
-                        .permitAll()
-                        .requestMatchers("/api/admin")
-                        .hasRole("ADMIN")
-                        .anyRequest()
-                        .authenticated()
-                );
+        http.csrf(AbstractHttpConfigurer::disable)
+                .authorizeHttpRequests(auth-> auth
+                .requestMatchers("/api/user/authenticate","/api/customer/register").permitAll()
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                .requestMatchers("/api/customer/**").hasAnyRole("USER")
+                .anyRequest().authenticated())
+                .addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration authenticationConfiguration) throws Exception {
+        return authenticationConfiguration.getAuthenticationManager();
+    }
+
+    @Bean
+    public CustomUserDetailsService userDetailsService() {
+        return customUserDetailsService;
     }
 }
